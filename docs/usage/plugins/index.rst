@@ -154,13 +154,17 @@ for non-library Python types — this plugin contributes finished document piece
 Implementations may override either or both default methods:
 
 - :meth:`get_openapi_components(self) -> Components | None <litestar.plugins.OpenAPISpecPlugin.get_openapi_components>`
-  returns components that are merged into ``components`` on the document. Keys collide with
-  last-wins semantics.
-- :meth:`get_openapi_security_requirements(self, route_handler) -> Sequence[SecurityRequirement] | None <litestar.plugins.OpenAPISpecPlugin.get_openapi_security_requirements>`
-  returns a sequence of security requirements appended to the operation. Returning ``None`` contributes
-  nothing for that operation.
+  returns components that are merged into ``components`` on the document. A key that is already defined
+  raises :exc:`~litestar.exceptions.ImproperlyConfiguredException`.
+- :meth:`get_openapi_operation(self, route_handler, http_method, path) -> Operation | None <litestar.plugins.OpenAPISpecPlugin.get_openapi_operation>`
+  returns a fragment that is merged into the operation generated for ``route_handler``, called once per
+  operation, i.e. once per HTTP method of a handler and per path it is registered on. ``path`` is the path in
+  OpenAPI format, for example ``/items/{item_id}``. Returning ``None`` contributes nothing for that operation.
 
-Plugins are invoked in registration order.
+Plugins are invoked in registration order. ``security`` requirements of a fragment are appended to those of the
+operation, skipping any that are already present. Keep in mind that, in OpenAPI, ``security`` set on an operation
+*replaces* the document-level ``security`` instead of adding to it: a plugin that wants to keep the requirements of
+:attr:`OpenAPIConfig.security <litestar.openapi.OpenAPIConfig.security>` has to repeat them in its fragment.
 
 Example
 +++++++

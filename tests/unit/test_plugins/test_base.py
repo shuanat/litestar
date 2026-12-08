@@ -143,7 +143,7 @@ def test_openapi_spec_plugin_default_methods_return_none() -> None:
     plugin = Bare()
     assert plugin.get_openapi_components() is None
     # The default ``get_openapi_operation`` ignores its argument; pass ``None``.
-    assert plugin.get_openapi_operation(None) is None  # type: ignore[arg-type]
+    assert plugin.get_openapi_operation(None, "GET", "/") is None  # type: ignore[arg-type]
 
 
 def test_openapi_spec_plugin_subclass_isinstance() -> None:

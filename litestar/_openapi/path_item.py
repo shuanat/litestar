@@ -89,7 +89,7 @@ def merge_openapi_operation(target: Operation, source: Operation, *, source_labe
     """Merge a plugin-contributed :class:`Operation` fragment into the operation under construction.
 
     Mergeable fields:
-        - ``security``: extend (additive, ordered).
+        - ``security``: extend, deduplicate while preserving first-seen order.
         - ``tags``: extend, deduplicate while preserving first-seen order.
         - ``parameters``: extend; collisions on ``(name, param_in)`` raise.
         - ``callbacks``: dict-merge; key collisions raise.
@@ -115,7 +115,9 @@ def merge_openapi_operation(target: Operation, source: Operation, *, source_labe
             )
 
     if source.security:
-        target.security = [*(target.security or []), *source.security]
+        merged = list(target.security or [])
+        merged.extend(r for r in source.security if r not in merged)
+        target.security = merged
 
     _merge_operation_tags(target, source)
     _merge_operation_parameters(target, source, source_label=source_label)
@@ -177,7 +179,9 @@ class PathItemFactory:
         plugin_fragments: list[tuple[Any, Operation]] = []
         plugin_owned_status_codes: set[str] = set()
         for plugin in self.context.openapi_spec:
-            fragment = plugin.get_openapi_operation(route_handler)
+            fragment = plugin.get_openapi_operation(
+                route_handler, http_method=http_method.value, path=self.route.path_format or "/"
+            )
             if fragment is None:
                 continue
             plugin_fragments.append((plugin, fragment))

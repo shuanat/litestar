@@ -306,7 +306,7 @@ class OpenAPISpecPlugin:
         """
         return None
 
-    def get_openapi_operation(self, route_handler: HTTPRouteHandler) -> Operation | None:
+    def get_openapi_operation(self, route_handler: HTTPRouteHandler, http_method: str, path: str) -> Operation | None:
         """Return an OpenAPI Operation fragment to merge into ``route_handler``'s operation.
 
         Called once per route handler per OpenAPI build. Populated fields on the returned
@@ -321,6 +321,8 @@ class OpenAPISpecPlugin:
 
         Args:
             route_handler: The resolved HTTP route handler being rendered.
+            http_method: The HTTP method of the operation being built.
+            path: The path (OpenAPI path format) of the operation being built.
 
         Returns:
             A partial Operation instance, or ``None``.

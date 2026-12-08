@@ -1,8 +1,7 @@
-from typing import Any
-
 from litestar import Litestar, get
+from litestar.handlers import HTTPRouteHandler
 from litestar.openapi import OpenAPIConfig
-from litestar.openapi.spec import Components, SecurityRequirement, SecurityScheme
+from litestar.openapi.spec import Components, Operation, SecurityScheme
 from litestar.plugins import OpenAPISpecPlugin
 
 
@@ -16,8 +15,8 @@ class BearerJWTSpecPlugin(OpenAPISpecPlugin):
             },
         )
 
-    def get_openapi_security_requirements(self, route_handler: Any) -> list[SecurityRequirement]:
-        return [{"BearerJWT": []}]
+    def get_openapi_operation(self, route_handler: HTTPRouteHandler, http_method: str, path: str) -> Operation:
+        return Operation(security=[{"BearerJWT": []}])
 
 
 @get("/items", sync_to_thread=False)

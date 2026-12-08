@@ -74,7 +74,7 @@ class _OperationContributor(OpenAPISpecPlugin):
     def __init__(self, fragment: Operation | None) -> None:
         self._fragment = fragment
 
-    def get_openapi_operation(self, route_handler: Any) -> Operation | None:
+    def get_openapi_operation(self, route_handler: Any, http_method: str, path: str) -> Operation | None:
         return self._fragment
 
 
@@ -278,7 +278,7 @@ def test_openapi_spec_plugin_no_init_args_required() -> None:
     """Bare ``OpenAPISpecPlugin()`` instantiates without arguments and returns ``None`` from both hooks."""
     plugin = OpenAPISpecPlugin()
     assert plugin.get_openapi_components() is None
-    assert plugin.get_openapi_operation(MagicMock()) is None
+    assert plugin.get_openapi_operation(MagicMock(), "GET", "/") is None
 
 
 def test_openapi_spec_plugin_slots_empty() -> None:
@@ -516,7 +516,7 @@ def test_plugin_can_filter_per_route_via_route_handler_inspection() -> None:
     """Plugins are global; per-route filtering is done by inspecting ``route_handler`` itself."""
 
     class TaggedOnlyPlugin(OpenAPISpecPlugin):
-        def get_openapi_operation(self, route_handler: Any) -> Operation | None:
+        def get_openapi_operation(self, route_handler: Any, http_method: str, path: str) -> Operation | None:
             if "metered" not in (route_handler.tags or ()):
                 return None
             return Operation(security=[{"X-Quota": []}])
@@ -630,7 +630,9 @@ def test_plugin_get_openapi_operation_called_once_per_operation() -> None:
         def __init__(self) -> None:
             self.calls = 0
 
-        def get_openapi_operation(self, route_handler: HTTPRouteHandler) -> Operation | None:
+        def get_openapi_operation(
+            self, route_handler: HTTPRouteHandler, http_method: str, path: str
+        ) -> Operation | None:
             self.calls += 1
             return Operation(security=[{"X-Quota": []}])
 
@@ -659,7 +661,9 @@ def test_two_plugins_each_called_once_per_operation_in_pre_pass() -> None:
         def __init__(self) -> None:
             self.calls = 0
 
-        def get_openapi_operation(self, route_handler: HTTPRouteHandler) -> Operation | None:
+        def get_openapi_operation(
+            self, route_handler: HTTPRouteHandler, http_method: str, path: str
+        ) -> Operation | None:
             self.calls += 1
             return None
 
