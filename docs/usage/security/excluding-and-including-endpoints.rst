@@ -100,3 +100,38 @@ You can set an alternative option key in the security configuration, e.g., you c
         exclude_opt_key="no_auth"  # default value is `exclude_from_auth`
     )
     ...
+
+Effect on the OpenAPI documentation
+-----------------------------------
+
+The security requirement of a backend is added to the operations it protects, not to the document as a whole. An
+operation is left without it if it is excluded for *every* request, which Litestar can establish from
+
+- the ``exclude_opt_key`` set to a truthy value in ``opt`` of the handler, or of its controller, router or app,
+- an HTTP method listed in ``exclude_http_methods``, and
+- an ``exclude`` pattern matching the path of the operation, and
+- ``scopes`` that do not include ``http``.
+
+An ``exclude`` pattern is matched against the path of the operation only if that path has no parameters. For a path
+such as ``/items/{item_id}`` a pattern may exclude only some of the values of the parameter, so the operation stays
+documented as secured. Use ``exclude_opt_key`` to document such an operation as not secured.
+
+Not secured here means only that the authentication middleware of the backend lets the request through; guards and
+other middleware can still reject it.
+
+Some limitations to be aware of:
+
+- ``security`` set on a handler, controller or router is taken as the complete description of the operation, and the
+  requirement of the backend is not added to it, even though the authentication middleware still runs.
+- :attr:`OpenAPIConfig.security <litestar.openapi.OpenAPIConfig.security>` is inherited by operations that do not set
+  their own ``security``, including excluded ones. It is repeated, together with the requirement of the backend, on
+  the operations that are protected.
+- With more than one security backend, the requirements are documented as alternatives, whereas the middleware of
+  every backend applies to a request.
+- Only backends added through their ``on_app_init`` are documented; a middleware set up on a router or controller by
+  hand is not.
+- The documentation follows the ``exclude``, ``exclude_opt_key``, ``exclude_http_methods`` and ``scopes`` attributes of
+  the backend. A subclass that passes different rules to its middleware has to keep them in sync.
+- Every backend adds a security scheme to the document, and the names have to be unique. :class:`~.security.jwt.auth.JWTAuth`
+  and :class:`~.security.jwt.auth.JWTCookieAuth` both default to ``BearerToken``, so when they are used together, set
+  ``openapi_security_scheme_name`` on one of them.

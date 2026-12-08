@@ -156,9 +156,7 @@ def test_abstract_security_config_setting_openapi_components(
     with create_test_client([], on_app_init=[security_config.on_app_init], openapi_config=openapi_config) as client:
         if openapi_config is not None:
             assert client.app.openapi_schema
-            assert client.app.openapi_config
-            assert isinstance(client.app.openapi_config.components, Components)
-            assert client.app.openapi_config.components.to_schema() == expected
+            assert client.app.openapi_schema.components.to_schema() == expected
         else:
             assert not client.app.openapi_config
 
@@ -178,13 +176,17 @@ def test_abstract_security_config_setting_openapi_security_requirements(
     openapi_config: Optional[OpenAPIConfig], expected: list, session_backend_config_memory: ServerSideSessionConfig
 ) -> None:
     security_config = SessionAuth[Any, ServerSideSessionBackend](
-        retrieve_user_handler=retrieve_user_handler, exclude=["/"], session_backend_config=session_backend_config_memory
+        retrieve_user_handler=retrieve_user_handler, session_backend_config=session_backend_config_memory
     )
 
-    with create_test_client([], on_app_init=[security_config.on_app_init], openapi_config=openapi_config) as client:
+    @get("/x")
+    def handler() -> None: ...
+
+    with create_test_client(
+        [handler], on_app_init=[security_config.on_app_init], openapi_config=openapi_config
+    ) as client:
         if openapi_config is not None:
-            assert client.app.openapi_config
-            assert client.app.openapi_config.security
-            assert client.app.openapi_config.security == expected
+            assert client.app.openapi_schema
+            assert client.app.openapi_schema.paths["/x"].get.security == expected
         else:
             assert not client.app.openapi_config

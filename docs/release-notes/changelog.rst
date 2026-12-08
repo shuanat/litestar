@@ -6,6 +6,26 @@
 .. changelog:: 3.0.0
     :date: 2364-01-27
 
+    .. change:: Document endpoints excluded from authentication as not secured in OpenAPI
+        :type: bugfix
+        :breaking:
+        :issue: 3013
+
+        Security backends (:class:`~litestar.security.base.AbstractSecurityConfig`) now add their security
+        requirement to the operations they protect, instead of to the document-level ``security``. Operations that
+        are excluded from authentication through ``exclude_opt_key``, ``exclude_http_methods`` or an ``exclude``
+        pattern are no longer documented as requiring it. Operations on paths with parameters are only excluded
+        through ``exclude_opt_key``, as a pattern may match only some values of the parameter.
+
+        :attr:`OpenAPIConfig.security <litestar.openapi.OpenAPIConfig.security>` and
+        :attr:`OpenAPIConfig.components <litestar.openapi.OpenAPIConfig.components>` are no longer modified by a
+        security backend, so code that reads the requirement or the security scheme from there has to read them from
+        the generated document instead. Security schemes of the same name, from two backends or from a backend and
+        :attr:`OpenAPIConfig.components <litestar.openapi.OpenAPIConfig.components>`, now raise an
+        :exc:`~litestar.exceptions.ImproperlyConfiguredException` when the schema is generated, instead of one of them
+        silently replacing the other. This includes the combination of ``JWTAuth`` and ``JWTCookieAuth`` with their
+        default scheme name, which needs ``openapi_security_scheme_name`` set on one of them.
+
     .. change:: Fix OpenAPI schema incorrectly marking nullable required fields as not required
         :type: bugfix
         :pr: 4687
